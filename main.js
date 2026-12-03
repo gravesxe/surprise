@@ -131,6 +131,185 @@ function playSound(src) {
     sound.play();
 }
 
+const ORBIT_RADIUS = 34;
+const WORM_POINTS = 64;
+const WORM_SPAN = 0.374;
+const WORM_WIDTH = 3;
+const HEART_LINE_WIDTH = 2.4;
+const HEART_DELAY_MS = 2000;
+const HEART_MORPH_MS = 1500;
+
+const cursorOrbit = document.createElement("canvas");
+cursorOrbit.className = "cursor-orbit";
+document.body.append(cursorOrbit);
+const orbitCtx = cursorOrbit.getContext("2d");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let pointerX = 0;
+let pointerY = 0;
+let orbitRunning = false;
+let orbitHiddenAt = 0;
+let orbitAlwaysOn = false;
+
+const WHITE = [255, 255, 255];
+const ORBIT_FLASH_MS = 450;
+let orbitBaseColor = WHITE;
+let orbitFlashColor = WHITE;
+let orbitFlashAt = -Infinity;
+
+// Reads a hex custom property like --light so the worm matches the CSS colors exactly.
+function cssColorVar(el, name) {
+    const match = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(el).getPropertyValue(name).trim());
+    if (!match) return null;
+    const n = parseInt(match[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function orbitColor(now) {
+    const flash = 1 - (now - orbitFlashAt) / ORBIT_FLASH_MS;
+    if (flash <= 0) return `rgb(${orbitBaseColor.join(" ")})`;
+    const mixed = orbitBaseColor.map((base, i) => Math.round(base + (orbitFlashColor[i] - base) * flash));
+    return `rgb(${mixed.join(" ")})`;
+}
+
+function flashOrbit() {
+    const now = performance.now();
+    // Cap at three flashes per second however fast "no" is clicked.
+    if (now - orbitFlashAt < 334) return;
+    orbitFlashColor = cssColorVar(no, "--light") ?? [184, 38, 30];
+    orbitFlashAt = now;
+}
+
+let heartMorphAt = Infinity;
+let heartStartS = null;
+
+// Classic parametric heart, scaled to the orbit and centred on the cursor.
+const HEART_SCALE = (ORBIT_RADIUS * 1.1) / 16;
+const rawHeartY = s => -(13 * Math.cos(s) - 5 * Math.cos(2 * s) - 2 * Math.cos(3 * s) - Math.cos(4 * s));
+const HEART_CENTER_Y = (() => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < 360; i++) {
+        const y = rawHeartY((i / 360) * Math.PI * 2);
+        lo = Math.min(lo, y);
+        hi = Math.max(hi, y);
+    }
+    return (lo + hi) / 2;
+})();
+
+function heartPoint(s) {
+    return [16 * Math.sin(s) ** 3 * HEART_SCALE, (rawHeartY(s) - HEART_CENTER_Y) * HEART_SCALE];
+}
+
+// Start the heart outline where the worm's head is, so it unrolls from its current spot.
+function nearestHeartS([hx, hy]) {
+    let best = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < 720; i++) {
+        const s = (i / 720) * Math.PI * 2;
+        const [x, y] = heartPoint(s);
+        const d = (x - hx) ** 2 + (y - hy) ** 2;
+        if (d < bestDist) {
+            bestDist = d;
+            best = s;
+        }
+    }
+    return best;
+}
+
+const easeInOutCubic = p => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
+
+function sizeOrbitCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    cursorOrbit.width = window.innerWidth * dpr;
+    cursorOrbit.height = window.innerHeight * dpr;
+    orbitCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+sizeOrbitCanvas();
+window.addEventListener("resize", sizeOrbitCanvas);
+
+// Layered sines with unrelated frequencies make the path wander without visibly repeating.
+// The angle's speed never drops below zero, so the worm always travels forward.
+function orbitPoint(t) {
+    const angle = t * 4.2 + 0.9 * Math.sin(t * 1.3) + 0.5 * Math.sin(t * 2.9 + 1.7);
+    const radius = ORBIT_RADIUS * (1 + 0.22 * Math.sin(t * 1.7 + 0.4) + 0.12 * Math.sin(t * 3.7 + 2.1));
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+}
+
+function drawOrbit(now) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    orbitCtx.clearRect(0, 0, w, h);
+
+    const t = reduceMotion ? 0 : now / 1000;
+
+    let morph = 0;
+    if (now >= heartMorphAt) {
+        if (heartStartS === null) heartStartS = nearestHeartS(orbitPoint(t));
+        const progress = reduceMotion ? 1 : Math.min((now - heartMorphAt) / HEART_MORPH_MS, 1);
+        morph = easeInOutCubic(progress);
+    }
+
+    // Each point blends from its place on the worm to its place on the heart outline.
+    const points = [];
+    for (let k = 0; k < WORM_POINTS; k++) {
+        const u = k / (WORM_POINTS - 1);
+        let [dx, dy] = orbitPoint(t - u * WORM_SPAN);
+        if (morph > 0) {
+            const [hx, hy] = heartPoint(heartStartS - u * Math.PI * 2);
+            dx += (hx - dx) * morph;
+            dy += (hy - dy) * morph;
+        }
+        points.push([pointerX + dx, pointerY + dy]);
+    }
+
+    const color = orbitColor(now);
+    orbitCtx.strokeStyle = color;
+    orbitCtx.lineCap = "round";
+    orbitCtx.shadowColor = color;
+    orbitCtx.shadowBlur = 8;
+    for (let k = 0; k < WORM_POINTS - 1; k++) {
+        // The worm is fat in the middle and tapers at both ends; the finished heart is an even line.
+        const taper = WORM_WIDTH * Math.sin((Math.PI * (k + 0.5)) / (WORM_POINTS - 1));
+        orbitCtx.lineWidth = taper + (HEART_LINE_WIDTH - taper) * morph;
+        orbitCtx.beginPath();
+        orbitCtx.moveTo(...points[k]);
+        orbitCtx.lineTo(...points[k + 1]);
+        orbitCtx.stroke();
+    }
+
+    // Keep drawing through the fade-out, then stop the loop.
+    if (cursorOrbit.classList.contains("visible") || now - orbitHiddenAt < 300) {
+        requestAnimationFrame(drawOrbit);
+    } else {
+        orbitCtx.clearRect(0, 0, w, h);
+        orbitRunning = false;
+    }
+}
+
+function setOrbitVisible(on) {
+    if (on === cursorOrbit.classList.contains("visible")) return;
+    cursorOrbit.classList.toggle("visible", on);
+    if (!on) orbitHiddenAt = performance.now();
+    if (on && !orbitRunning) {
+        orbitRunning = true;
+        requestAnimationFrame(drawOrbit);
+    }
+}
+
+// Checked on every move so the worm also hides when a button vanishes or stops taking pointer events.
+document.addEventListener("pointermove", event => {
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    setOrbitVisible(orbitAlwaysOn || !!event.target.closest?.(".decision"));
+});
+
+// Taps don't always send pointermove, so track the position on press as well.
+document.addEventListener("pointerdown", event => {
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+});
+
 const selectSound = new Audio("assets/select.mp3");
 selectSound.volume = SOUND_VOLUME;
 
@@ -144,6 +323,10 @@ selectSound.volume = SOUND_VOLUME;
 if (document.getElementById("yes")) {
     document.getElementById("yes").addEventListener("click", () => {
         playSound("assets/yes.mp3");
+        orbitAlwaysOn = true;
+        orbitBaseColor = cssColorVar(edge, "--light") ?? [255, 209, 224];
+        heartMorphAt = performance.now() + HEART_DELAY_MS;
+        setOrbitVisible(true);
 
         const saidYesAt = new Date().toLocaleString(undefined, {
             dateStyle: "long",
@@ -251,6 +434,7 @@ document.addEventListener("pointermove", event => {
 });
 
 no.addEventListener("click", event => {
+    flashOrbit();
     if (!firstNoClicked) {
         firstNoClicked = true;
         playSound("assets/no.mp3");
