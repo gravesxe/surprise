@@ -270,7 +270,16 @@ no.addEventListener("click", event => {
         no.style.pointerEvents = "none";
         no.style.opacity = "0";
         no.style.scale = "0.2";
-        setTimeout(() => (no.style.display = "none"), 600);
+        setTimeout(() => {
+            // Measure "yes" before and after "no" leaves the layout, then animate across the gap.
+            const before = yes.getBoundingClientRect().left;
+            no.style.display = "none";
+            const after = yes.getBoundingClientRect().left;
+            yes.animate([{ translate: `${before - after}px 0` }, { translate: "0 0" }], {
+                duration: 900,
+                easing: "cubic-bezier(0.2, 0.8, 0.3, 1)",
+            });
+        }, 600);
         return;
     }
     no.style.scale = `${1 - noClicks * 0.15}`;
