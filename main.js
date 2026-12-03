@@ -135,7 +135,9 @@ const ORBIT_RADIUS = 34;
 const WORM_POINTS = 64;
 const WORM_SPAN = 0.374;
 const WORM_WIDTH = 3;
-const HEART_LINE_WIDTH = 2.4;
+const HEART_LINE_WIDTH = WORM_WIDTH + 5;
+const HEART_HOLD_MS = 2000;
+const HEART_FADE_MS = 1000;
 const HEART_DELAY_MS = 2000;
 const HEART_MORPH_MS = 1500;
 
@@ -218,6 +220,11 @@ function nearestHeartS([hx, hy]) {
 }
 
 const easeInOutCubic = p => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
+// Overshoots slightly past 1 before settling, for a little "swell" as the line thickens.
+const easeOutBack = p => 1 + 2.70158 * (p - 1) ** 3 + 1.70158 * (p - 1) ** 2;
+
+let orbitFadeMs = 300;
+let heartFaded = false;
 
 function sizeOrbitCanvas() {
     const dpr = window.devicePixelRatio || 1;
@@ -244,10 +251,20 @@ function drawOrbit(now) {
     const t = reduceMotion ? 0 : now / 1000;
 
     let morph = 0;
+    let thicken = 0;
     if (now >= heartMorphAt) {
         if (heartStartS === null) heartStartS = nearestHeartS(orbitPoint(t));
         const progress = reduceMotion ? 1 : Math.min((now - heartMorphAt) / HEART_MORPH_MS, 1);
         morph = easeInOutCubic(progress);
+        thicken = reduceMotion ? 1 : easeOutBack(progress);
+
+        if (!heartFaded && now >= heartMorphAt + HEART_MORPH_MS + HEART_HOLD_MS) {
+            heartFaded = true;
+            orbitAlwaysOn = false;
+            orbitFadeMs = HEART_FADE_MS;
+            cursorOrbit.style.transition = `opacity ${HEART_FADE_MS}ms ease`;
+            setOrbitVisible(false);
+        }
     }
 
     // Each point blends from its place on the worm to its place on the heart outline.
@@ -271,7 +288,7 @@ function drawOrbit(now) {
     for (let k = 0; k < WORM_POINTS - 1; k++) {
         // The worm is fat in the middle and tapers at both ends; the finished heart is an even line.
         const taper = WORM_WIDTH * Math.sin((Math.PI * (k + 0.5)) / (WORM_POINTS - 1));
-        orbitCtx.lineWidth = taper + (HEART_LINE_WIDTH - taper) * morph;
+        orbitCtx.lineWidth = Math.max(0, taper + (HEART_LINE_WIDTH - taper) * thicken);
         orbitCtx.beginPath();
         orbitCtx.moveTo(...points[k]);
         orbitCtx.lineTo(...points[k + 1]);
@@ -279,7 +296,7 @@ function drawOrbit(now) {
     }
 
     // Keep drawing through the fade-out, then stop the loop.
-    if (cursorOrbit.classList.contains("visible") || now - orbitHiddenAt < 300) {
+    if (cursorOrbit.classList.contains("visible") || now - orbitHiddenAt < orbitFadeMs + 50) {
         requestAnimationFrame(drawOrbit);
     } else {
         orbitCtx.clearRect(0, 0, w, h);
