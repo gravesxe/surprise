@@ -1,0 +1,356 @@
+html,
+body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Eagle Lake", serif;
+    font-weight: 100;
+    font-size: clamp(1rem, 0.8rem + 0.6vw, 1.6rem);
+    text-align: center;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+button {
+    font-family: inherit;
+}
+
+.main {
+    width: 100%;
+    height: 100vh;
+    background: black;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.edge {
+    opacity: 0;
+    transition: opacity 5s ease;
+    --deep: #1a0000;
+    --mid: #390000;
+    --light: #7a0a0a;
+    --edge-size: 50px;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background: var(--deep);
+    mask-image:
+        linear-gradient(to right, #000, transparent var(--edge-size)),
+        linear-gradient(to left, #000, transparent var(--edge-size)),
+        linear-gradient(to bottom, #000, transparent var(--edge-size)),
+        linear-gradient(to top, #000, transparent var(--edge-size));
+}
+
+.edge::before,
+.edge::after {
+    content: "";
+    position: absolute;
+    inset: -15%;
+    will-change: transform;
+}
+
+.edge::before {
+    background:
+        radial-gradient(ellipse 18% 14% at 13% 25%, var(--light), transparent 70%),
+        radial-gradient(ellipse 14% 18% at 87% 35%, var(--mid), transparent 70%),
+        radial-gradient(ellipse 20% 12% at 35% 13%, var(--light), transparent 70%),
+        radial-gradient(ellipse 16% 14% at 65% 87%, var(--mid), transparent 70%);
+    animation: edge-a 9s ease-in-out infinite alternate;
+}
+
+.edge::after {
+    background:
+        radial-gradient(ellipse 14% 20% at 13% 72%, var(--mid), transparent 70%),
+        radial-gradient(ellipse 18% 16% at 87% 75%, var(--light), transparent 70%),
+        radial-gradient(ellipse 16% 12% at 70% 13%, var(--mid), transparent 70%),
+        radial-gradient(ellipse 20% 14% at 30% 87%, var(--light), transparent 70%);
+    opacity: 0.85;
+    animation: edge-b 14s ease-in-out infinite alternate;
+}
+
+@keyframes edge-a {
+    0% {
+        transform: translate(-3%, 2%) scale(1);
+    }
+    35% {
+        transform: translate(3%, -3%) scale(1.06);
+    }
+    70% {
+        transform: translate(-2%, 4%) scale(0.97);
+    }
+    100% {
+        transform: translate(4%, 1%) scale(1.04);
+    }
+}
+
+@keyframes edge-b {
+    0% {
+        transform: translate(3%, -2%) scale(1.05);
+    }
+    40% {
+        transform: translate(-4%, 3%) scale(0.96);
+    }
+    75% {
+        transform: translate(2%, 4%) scale(1.08);
+    }
+    100% {
+        transform: translate(-3%, -4%) scale(1);
+    }
+}
+
+.caption {
+    display: none;
+    margin-bottom: 10px;
+    opacity: 0;
+    transition: opacity 2s ease;
+}
+
+.caption img {
+    height: 1em;
+    vertical-align: middle;
+    margin-left: 0.25em;
+}
+
+.flowers {
+    max-width: 80%;
+    max-height: 70vh;
+    display: none;
+    opacity: 0;
+    transition: opacity 2s ease;
+}
+
+.decision-container {
+    display: none;
+    opacity: 0;
+    transition: opacity 1s ease;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(1rem, 12vw, 8rem);
+    margin-top: 50px;
+}
+
+.decision {
+    font-family: "Archivo Black", sans-serif;
+    margin: 14px;
+    padding: clamp(18px, 2vw, 28px) clamp(36px, 4.5vw, 60px);
+    font-size: 1.35rem;
+    --deep: #2e0505;
+    --mid: #6a1010;
+    --light: #b8261e;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--deep);
+    border: none;
+    border-radius: 1rem;
+    color: white;
+    cursor: pointer;
+    text-shadow:
+        0 0 3px rgb(255 255 255 / 0.35),
+        0 0 10px var(--light),
+        0 0 22px var(--light);
+    animation: text-glow-button 4s ease-in-out infinite alternate;
+    mask-image: radial-gradient(
+        ellipse closest-side,
+        #000 25%,
+        rgba(0, 0, 0, 0.75) 50%,
+        rgba(0, 0, 0, 0.3) 75%,
+        transparent 100%
+    );
+    transition:
+        transform 0.25s ease,
+        filter 0.25s ease,
+        translate 0.35s cubic-bezier(0.2, 0.8, 0.3, 1),
+        scale 0.25s ease,
+        opacity 0.6s ease;
+}
+
+.decision:hover {
+    transform: scale(1.1);
+    filter: brightness(1.3);
+}
+
+.decision:active {
+    transform: scale(0.97);
+}
+
+.decision:first-child {
+    --deep: #042b0a;
+    --mid: #0c5a1a;
+    --light: #2f9e44;
+}
+
+.decision::before,
+.decision::after {
+    content: "";
+    position: absolute;
+    inset: -60%;
+    z-index: -1;
+    will-change: transform;
+}
+
+.decision::before {
+    background:
+        radial-gradient(ellipse 40% 30% at 30% 40%, var(--light), transparent 70%),
+        radial-gradient(ellipse 35% 45% at 75% 65%, var(--mid), transparent 70%);
+    animation: drift-a 7s ease-in-out infinite alternate;
+}
+
+.decision::after {
+    background:
+        radial-gradient(ellipse 45% 25% at 65% 30%, var(--mid), transparent 70%),
+        radial-gradient(ellipse 30% 40% at 25% 75%, var(--light), transparent 70%);
+    opacity: 0.8;
+    animation: drift-b 11s ease-in-out infinite alternate;
+}
+
+@keyframes drift-a {
+    0% {
+        transform: translate(-8%, 4%) rotate(0deg) scale(1);
+    }
+    30% {
+        transform: translate(6%, -7%) rotate(25deg) scale(1.15);
+    }
+    65% {
+        transform: translate(-3%, 9%) rotate(-15deg) scale(0.95);
+    }
+    100% {
+        transform: translate(9%, 2%) rotate(40deg) scale(1.1);
+    }
+}
+
+@keyframes drift-b {
+    0% {
+        transform: translate(7%, -5%) rotate(10deg) scale(1.1);
+    }
+    40% {
+        transform: translate(-9%, 6%) rotate(-30deg) scale(0.9);
+    }
+    75% {
+        transform: translate(4%, 8%) rotate(15deg) scale(1.2);
+    }
+    100% {
+        transform: translate(-6%, -8%) rotate(-45deg) scale(1);
+    }
+}
+
+.decision:nth-child(2)::before {
+    animation-duration: 9s;
+    animation-delay: -3s;
+}
+
+.decision:nth-child(2)::after {
+    animation-duration: 13s;
+    animation-delay: -6s;
+}
+
+.question {
+    display: none;
+    opacity: 0;
+    transition: opacity 1s ease;
+}
+
+.message {
+    display: none;
+    opacity: 0;
+    transition: opacity 3s ease;
+    margin: 1rem 0 0;
+    box-sizing: border-box;
+    width: min(90vw, 42rem);
+    max-height: 78vh;
+    overflow: hidden;
+    padding: 0 1rem;
+    line-height: 1.5;
+}
+
+.timestamp {
+    display: none;
+    opacity: 0;
+    transition: opacity 3s ease;
+    margin: 1rem 0 0;
+    min-height: 1.5em;
+    font-size: 0.8em;
+    color: rgb(255 255 255 / 0.7);
+}
+
+.label,
+.caption,
+.question,
+.message {
+    --glow-near: rgba(255, 255, 255, 0.45);
+    --glow-far: rgba(189, 189, 189, 0.35);
+    text-shadow:
+        0 0 3px rgb(255 255 255 / 0.3),
+        0 0 12px var(--glow-near),
+        0 0 30px var(--glow-far);
+}
+
+.label,
+.caption,
+.question {
+    animation: text-glow 4s ease-in-out infinite alternate;
+}
+
+.message {
+    --glow-near: rgb(255 150 165 / 0.3);
+    --glow-far: rgb(190 30 60 / 0.2);
+}
+
+@keyframes text-glow {
+    from {
+        text-shadow:
+            0 0 3px rgb(255 255 255 / 0.25),
+            0 0 10px var(--glow-near),
+            0 0 24px var(--glow-far);
+    }
+    to {
+        text-shadow:
+            0 0 4px rgb(255 255 255 / 0.4),
+            0 0 16px var(--glow-near),
+            0 0 40px var(--glow-far);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .label,
+    .caption,
+    .question {
+        animation: none;
+    }
+}
+
+@keyframes text-glow-button {
+    from {
+        text-shadow:
+            0 0 3px rgb(255 255 255 / 0.25),
+            0 0 8px var(--light),
+            0 0 18px var(--light);
+    }
+    to {
+        text-shadow:
+            0 0 4px rgb(255 255 255 / 0.45),
+            0 0 14px var(--light),
+            0 0 30px var(--light);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .decision {
+        animation: none;
+    }
+}
+
+.label {
+    cursor: pointer;
+    transition: opacity 1s ease;
+}
