@@ -30,6 +30,47 @@ function sizeMessage() {
     message.style.height = `${message.getBoundingClientRect().height}px`;
 }
 
+const HEART_CELL = 56;
+const HEARTS_PER_TICK = 1;
+const HEART_TICK_MS = 1500;
+
+// Scatter hearts over a jittered grid so the whole screen fills, in random order.
+function fillHearts() {
+    const layer = document.createElement("div");
+    layer.className = "hearts";
+    main.prepend(layer);
+
+    const cols = Math.ceil(window.innerWidth / HEART_CELL) + 1;
+    const rows = Math.ceil(window.innerHeight / HEART_CELL) + 1;
+    const spots = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) spots.push([c, r]);
+    for (let i = spots.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [spots[i], spots[j]] = [spots[j], spots[i]];
+    }
+
+    let next = 0;
+    const timer = setInterval(() => {
+        for (let k = 0; k < HEARTS_PER_TICK && next < spots.length; k++, next++) {
+            const [c, r] = spots[next];
+            const x = (c + 0.5 + (Math.random() - 0.5)) * HEART_CELL;
+            const y = (r + 0.5 + (Math.random() - 0.5)) * HEART_CELL;
+
+            const heart = document.createElement("img");
+            heart.src = "assets/heart.gif";
+            heart.alt = "";
+            heart.style.width = `${HEART_CELL * (1.2 + Math.random() * 0.8)}px`;
+            heart.style.left = `${(x / window.innerWidth) * 100}%`;
+            heart.style.top = `${(y / window.innerHeight) * 100}%`;
+            heart.style.rotate = `${(Math.random() - 0.5) * 40}deg`;
+            layer.append(heart);
+            heart.getBoundingClientRect();
+            heart.style.opacity = "0.2";
+        }
+        if (next >= spots.length) clearInterval(timer);
+    }, HEART_TICK_MS);
+}
+
 function fadeIn(el, display = "block") {
     el.style.display = display;
     // Force a layout so the opacity change animates instead of jumping.
@@ -129,6 +170,7 @@ if (document.getElementById("yes")) {
 
         setTimeout(() => {
             message.style.opacity = "1";
+            fillHearts();
             timestamp.style.opacity = "1";
             const totalChars = fullMessage.length + saidYesAt.length;
             const typingInterval = setInterval(() => {
@@ -170,7 +212,7 @@ function dodgeFrom(px, py) {
         dy = Math.sin(angle);
     } else {
         // Head roughly away from the cursor, swung up to 60° either side.
-        const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * (Math.PI * 2 / 3);
+        const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * ((Math.PI * 2) / 3);
         dx = Math.cos(angle);
         dy = Math.sin(angle);
     }

@@ -34,9 +34,9 @@ button {
 .edge {
     opacity: 0;
     transition: opacity 5s ease;
-    --deep: #1a0000;
-    --mid: #390000;
-    --light: #7a0a0a;
+    --deep: #7a4a5e;
+    --mid: #d994ae;
+    --light: #ffd1e0;
     --edge-size: 50px;
     position: absolute;
     inset: 0;
@@ -353,4 +353,19 @@ button {
 .label {
     cursor: pointer;
     transition: opacity 1s ease;
+}
+
+.hearts {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.hearts img {
+    position: absolute;
+    translate: -50% -50%;
+    opacity: 0;
+    transition: opacity 1.5s ease;
 }
