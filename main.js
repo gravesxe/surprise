@@ -125,9 +125,12 @@ flowers.addEventListener("ended", () => {
 
 const SOUND_VOLUME = 0.1;
 
-function playSound(src) {
+function playSound(src, rate = 1) {
     const sound = new Audio(src);
     sound.volume = SOUND_VOLUME;
+    // Let playbackRate shift pitch instead of time-stretching.
+    sound.preservesPitch = false;
+    sound.playbackRate = rate;
     sound.play();
 }
 
@@ -464,8 +467,9 @@ no.addEventListener("click", event => {
         return;
     }
 
-    playSound("assets/no.mp3");
     noClicks++;
+    // The final "no" plays 10% lower.
+    playSound("assets/no.mp3", noClicks >= MAX_NO_CLICKS ? 0.9 : 1);
     yes.style.scale = `${1 + noClicks * 0.15}`;
     if (noClicks >= MAX_NO_CLICKS) {
         no.style.pointerEvents = "none";
